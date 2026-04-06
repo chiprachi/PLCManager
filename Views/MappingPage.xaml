@@ -1,0 +1,104 @@
+﻿<UserControl x:Class="PlcManager.Views.MappingPage"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+ xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+ mc:Ignorable="d">
+
+    <StackPanel Margin="20">
+
+        <!-- START BUTTON -->
+        <Button Content="Start Mapping"
+                Command="{Binding StartMappingCommand}"
+                Margin="10"
+                Padding="10,5"/>
+
+        <!-- HEADER -->
+        <Grid Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3*"/>
+                <ColumnDefinition Width="3*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Text="FROM" Grid.Column="0" FontWeight="Bold"/>
+            <TextBlock Text="TO" Grid.Column="1" FontWeight="Bold"/>
+        </Grid>
+
+        <!-- ROWS -->
+        <ItemsControl ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+
+                    <Grid Margin="0,5">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="3*"/>
+                            <ColumnDefinition Width="3*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- FROM -->
+                        <Grid Grid.Column="0" Margin="5">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- PLC -->
+                            <ComboBox Grid.Column="0"
+                                      ItemsSource="{Binding DataContext.PlcConnections, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                      SelectedItem="{Binding FromPlc}"
+                                      DisplayMemberPath="Name"
+                                      Margin="5"
+                                      MinHeight="28"/>
+
+                            <!-- TAG -->
+                            <ComboBox Grid.Column="1"
+                                      ItemsSource="{Binding FromTags}"
+                                      SelectedItem="{Binding FromTag}"
+                                      DisplayMemberPath="TagName"
+                                      Margin="5"
+                                      MinHeight="28"/>
+                        </Grid>
+
+                        <!-- TO -->
+                        <Grid Grid.Column="1" Margin="5">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- PLC -->
+                            <ComboBox Grid.Column="0"
+                                      ItemsSource="{Binding DataContext.PlcConnections, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                      SelectedItem="{Binding ToPlc}"
+                                      DisplayMemberPath="Name"
+                                      Margin="5"
+                                      MinHeight="28"/>
+
+                            <!-- TAG -->
+                            <ComboBox Grid.Column="1"
+                                      ItemsSource="{Binding ToTags}"
+                                      SelectedItem="{Binding ToTag}"
+                                      DisplayMemberPath="TagName"
+                                      Margin="5"
+                                      MinHeight="28"/>
+                        </Grid>
+
+                        <!-- ADD BUTTON -->
+                        <Button Grid.Column="2"
+                                Content="Add"
+                                Command="{Binding DataContext.AddRowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}"
+                                Margin="10,5"
+                                Padding="10,3"/>
+
+                    </Grid>
+
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+    </StackPanel>
+
+</UserControl>
