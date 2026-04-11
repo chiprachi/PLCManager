@@ -1,9 +1,11 @@
-﻿using PlcManager.Models;
-using PlcManager.Infrastructure;
-using PlcManager.Commands;
+﻿using PlcManager.Commands;
 using PlcManager.Data;
+using PlcManager.Infrastructure;
+using PlcManager.Models;
+using PlcManager.Services;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Windows.Input;
 
 namespace PlcManager.ViewModels;
 
@@ -30,6 +32,8 @@ public class PlcConfigVM : BaseVM
 
             // STEP 4: Reload tags based on PLC
             LoadTags();
+
+            RefreshService.OnDataChanged += Refresh;
         }
     }
 
@@ -43,10 +47,20 @@ public class PlcConfigVM : BaseVM
             OnPropertyChanged();
         }
     }
-
-    public string Value { get; set; }
-
     
+    private string _value;
+    public string Value
+    {
+        get => _value;
+        set
+        {
+            _value = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public bool IsTrueSelected { get; set; }
+
 
     public PlcConfigVM()
     {
@@ -68,5 +82,47 @@ public class PlcConfigVM : BaseVM
 
         foreach (var tag in tags)
             Tags.Add(tag);
+    }
+
+    private void LoadPlcs()
+    {
+        using var db = new AppDbContext();
+        PlcConnections = new ObservableCollection<PlcConnection>(db.PlcConnections.ToList());
+        OnPropertyChanged(nameof(PlcConnections));
+    }
+
+    private void Refresh()
+    {
+        LoadPlcs();
+        Tags.Clear();
+    }
+
+    private readonly PlcService _plcService = new();
+
+    public ICommand ReadValueCommand => new RelayCommand(ReadValue);
+
+    private void ReadValue(object obj)
+    {
+        if (SelectedPlc == null || SelectedTag == null)
+        {
+            Value = "Select PLC & Tag";
+            return;
+        }
+
+        try
+        {
+            _plcService.Start(SelectedPlc);
+
+            var val = _plcService.Read(
+                SelectedPlc.Id,
+                SelectedTag.Address
+            );
+
+            Value = val?.ToString();
+        }
+        catch (Exception ex)
+        {
+            Value = "Error";
+        }
     }
 }

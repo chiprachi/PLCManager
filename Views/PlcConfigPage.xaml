@@ -3,42 +3,60 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Grid Margin="20">
+
+        <!-- ROW -->
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
+        <!-- COLUMNS -->
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="2*"/>
+            <!-- PLC -->
             <ColumnDefinition Width="2*"/>
+            <!-- Tag -->
             <ColumnDefinition Width="Auto"/>
+            <!-- Radio -->
             <ColumnDefinition Width="2*"/>
+            <!-- Value -->
         </Grid.ColumnDefinitions>
 
         <!-- PLC Dropdown -->
         <ComboBox Grid.Row="0" Grid.Column="0"
-              ItemsSource="{Binding PlcConnections}"
-              SelectedItem="{Binding SelectedPlc}"
-              DisplayMemberPath="Name"
-              Margin="5"/>
+                  ItemsSource="{Binding PlcConnections}"
+                  SelectedItem="{Binding SelectedPlc}"
+                  DisplayMemberPath="Name"
+                  IsEditable="True"
+                  IsReadOnly="True"
+                  Text="Select PLC Connection"
+                  Margin="5"
+                  MinHeight="28"/>
 
         <!-- Tag Dropdown -->
         <ComboBox Grid.Row="0" Grid.Column="1"
-              ItemsSource="{Binding Tags}"
-              SelectedItem="{Binding SelectedTag}"
-              DisplayMemberPath="TagName"
-              Margin="5"/>
+                  ItemsSource="{Binding Tags}"
+                  SelectedItem="{Binding SelectedTag}"
+                  DisplayMemberPath="TagName"
+                  IsEditable="True"
+                  IsReadOnly="True"
+                  Text="Select Tag"
+                  Margin="5"
+                  MinHeight="28"/>
 
         <!-- Radio Button -->
         <RadioButton Grid.Row="0" Grid.Column="2"
-                 Content="True"
-                 Command="{Binding SetTrueCommand}"
-                 VerticalAlignment="Center"
-                 Margin="10,0"/>
+                     Content="True"
+                     IsChecked="{Binding IsTrueSelected}"
+                     Checked="TrueRadio_Checked"
+                     VerticalAlignment="Center"
+                     Margin="10,0"/>
 
-        <!-- TextBox -->
+        <!-- VALUE -->
         <TextBox Grid.Row="0" Grid.Column="3"
-             Text="{Binding Value}"
-             Margin="5"/>
+                 Text="{Binding Value}"
+                 Margin="5"
+                 MinHeight="28"/>
+
     </Grid>
 
 </UserControl>

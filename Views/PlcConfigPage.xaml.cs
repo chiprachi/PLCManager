@@ -26,5 +26,13 @@ namespace PlcManager.Views
             InitializeComponent();
             DataContext = new PlcConfigVM();
         }
+
+        private void TrueRadio_Checked(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is PlcConfigVM vm)
+            {
+                vm.ReadValueCommand.Execute(null);
+            }
+        }
     }
 }

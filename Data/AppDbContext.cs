@@ -9,7 +9,9 @@ public class AppDbContext : DbContext
 {
     public DbSet<PlcConnection> PlcConnections { get; set; }
     public DbSet<PlcTag> PlcTags { get; set; }
+    public DbSet<TagMapping> TagMappings { get; set; }
 
+    
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
         if (!options.IsConfigured)
@@ -51,5 +53,13 @@ public class AppDbContext : DbContext
                   .HasForeignKey(e => e.PlcId)
                   .OnDelete(DeleteBehavior.Cascade);
         });
+
+        modelBuilder.Entity<TagMapping>().HasKey(x => x.Id);
+
+        modelBuilder.Entity<TagMapping>()
+        .Ignore(x => x.CurrentValue);
+
+        modelBuilder.Entity<TagMapping>()
+            .Ignore(x => x.IsActive);
     }
 }

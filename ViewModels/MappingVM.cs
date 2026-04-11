@@ -1,9 +1,11 @@
-﻿using PlcManager.Commands;
+﻿using Microsoft.EntityFrameworkCore;
+using PlcManager.Commands;
 using PlcManager.Data;
 using PlcManager.Infrastructure;
 using PlcManager.Models;
 using PlcManager.Services;
 using System.Collections.ObjectModel;
+using System.Windows;
 using System.Windows.Input;
 
 namespace PlcManager.ViewModels;
@@ -110,71 +112,133 @@ public class MappingRowVM : BaseVM
 
 public class MappingVM : BaseVM
 {
+    private MappingEngine _engine;
     private readonly PlcService _plcService = new();
 
     public ObservableCollection<PlcConnection> PlcConnections { get; set; }
     public ObservableCollection<MappingRowVM> Rows { get; set; } = new();
 
-    public ICommand AddRowCommand => new RelayCommand(AddRow);
-    public ICommand StartMappingCommand => new RelayCommand(StartMapping);
+    public ObservableCollection<TagMapping> SavedMappings { get; set; } = new();
 
+    public ICommand AddRowCommand => new RelayCommand(AddRow);
+    
     public MappingVM()
     {
         using var db = new AppDbContext();
         PlcConnections = new ObservableCollection<PlcConnection>(db.PlcConnections.ToList());
 
         Rows.Add(new MappingRowVM());
+
+        LoadMappings();
     }
 
     // ➕ Clone row
     private void AddRow(object parameter)
     {
-        System.Diagnostics.Debug.WriteLine("Add clicked");
-        if (parameter is not MappingRowVM currentRow)
+        if (parameter is not MappingRowVM row)
             return;
 
-        var index = Rows.IndexOf(currentRow);
+        if (row.FromPlc == null || row.ToPlc == null ||
+            row.FromTag == null || row.ToTag == null)
+        {
+            MessageBox.Show("Select all fields");
+            return;
+        }
 
-        Rows.Insert(index + 1, new MappingRowVM());
+        using var db = new AppDbContext();
+
+        var mapping = new TagMapping
+        {
+            FromPlcId = row.FromPlc.Id,
+            FromTagId = row.FromTag.Id,
+            ToPlcId = row.ToPlc.Id,
+            ToTagId = row.ToTag.Id
+        };
+
+        db.TagMappings.Add(mapping);
+        db.SaveChanges();
+
+        // Refresh UI
+        LoadMappings();
+    }
+
+    
+    private void LoadData()
+    {
+        using var db = new AppDbContext();
+        PlcConnections = new ObservableCollection<PlcConnection>(db.PlcConnections.ToList());
+        OnPropertyChanged(nameof(PlcConnections));
+    }
+
+    private void Refresh()
+    {
+        LoadData();
+
+        // 🔥 refresh each row
+        foreach (var row in Rows)
+        {
+            row.FromPlc = null;
+            row.ToPlc = null;
+
+            row.FromTags.Clear();
+            row.ToTags.Clear();
+        }
+    }
+
+    private void LoadMappings()
+    {
+        using var db = new AppDbContext();
+
+        var data = db.TagMappings
+            .Include(x => x.FromPlc)
+            .Include(x => x.ToPlc)
+            .Include(x => x.FromTag)
+            .Include(x => x.ToTag)
+            .ToList();
+
+        SavedMappings = new ObservableCollection<TagMapping>(data);
+        OnPropertyChanged(nameof(SavedMappings));
     }
 
     // 🚀 START ENGINE
+    public ICommand StartMappingCommand => new RelayCommand(StartMapping);
+
     private void StartMapping(object obj)
     {
-        System.Diagnostics.Debug.WriteLine("Start Mapping Clicked");
-        var mappings = new List<TagMapping>();
+        using var db = new AppDbContext();
 
-        foreach (var row in Rows)
+        var mappings = db.TagMappings
+            .Include(x => x.FromPlc)
+            .Include(x => x.ToPlc)
+            .Include(x => x.FromTag)
+            .Include(x => x.ToTag)
+            .ToList();
+
+        _engine = new MappingEngine(_plcService, mappings);
+        _engine.Start();
+
+        SavedMappings = new ObservableCollection<TagMapping>(mappings);
+        OnPropertyChanged(nameof(SavedMappings));
+    }
+
+    public ICommand StopMappingCommand => new RelayCommand(_ => _engine?.Stop());
+
+    public ICommand DeleteMappingCommand => new RelayCommand(DeleteMapping);
+
+    private void DeleteMapping(object obj)
+    {
+        if (obj is not TagMapping map)
+            return;
+
+        using var db = new AppDbContext();
+
+        var item = db.TagMappings.FirstOrDefault(x => x.Id == map.Id);
+        if (item != null)
         {
-            // ❌ Validation
-            if (row.FromPlc == null || row.ToPlc == null ||
-                row.FromTag == null || row.ToTag == null)
-                continue;
-
-            // ❌ Prevent duplicate mapping
-            bool exists = mappings.Any(m =>
-                m.FromPlc.Id == row.FromPlc.Id &&
-                m.FromTag.Id == row.FromTag.Id &&
-                m.ToPlc.Id == row.ToPlc.Id &&
-                m.ToTag.Id == row.ToTag.Id);
-
-            if (exists)
-                continue;
-
-            mappings.Add(new TagMapping
-            {
-                FromPlc = row.FromPlc,
-                FromTag = row.FromTag,
-                ToPlc = row.ToPlc,
-                ToTag = row.ToTag
-            });
-
-            // 🔌 Ensure PLC started
-            _plcService.Start(row.FromPlc);
-            _plcService.Start(row.ToPlc);
+            db.TagMappings.Remove(item);
+            db.SaveChanges();
         }
 
-        var engine = new MappingEngine(_plcService, mappings);
-        engine.Start();
+        SavedMappings.Remove(map);
     }
 }

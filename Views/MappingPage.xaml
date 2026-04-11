@@ -5,16 +5,34 @@
  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
  mc:Ignorable="d">
 
-    <StackPanel Margin="20">
+    <Grid Margin="20">
 
-        <!-- START BUTTON -->
-        <Button Content="Start Mapping"
-                Command="{Binding StartMappingCommand}"
-                Margin="10"
-                Padding="10,5"/>
+        <!-- LAYOUT -->
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <!-- Buttons -->
+            <RowDefinition Height="Auto"/>
+            <!-- Header -->
+            <RowDefinition Height="Auto"/>
+            <!-- Mapping Rows -->
+            <RowDefinition Height="*"/>
+            <!-- DataGrid -->
+        </Grid.RowDefinitions>
+
+        <StackPanel Orientation="Horizontal" Grid.Row="0">
+
+            <Button Content="Start Mapping"
+            Command="{Binding StartMappingCommand}"
+            Margin="5"/>
+
+            <Button Content="Stop Mapping"
+            Command="{Binding StopMappingCommand}"
+            Margin="5"/>
+
+        </StackPanel>
 
         <!-- HEADER -->
-        <Grid Margin="0,0,0,10">
+        <Grid Grid.Row="1" Margin="0,0,0,10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="3*"/>
                 <ColumnDefinition Width="3*"/>
@@ -26,7 +44,7 @@
         </Grid>
 
         <!-- ROWS -->
-        <ItemsControl ItemsSource="{Binding Rows}">
+        <ItemsControl Grid.Row="2" ItemsSource="{Binding Rows}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
 
@@ -49,6 +67,9 @@
                                       ItemsSource="{Binding DataContext.PlcConnections, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                       SelectedItem="{Binding FromPlc}"
                                       DisplayMemberPath="Name"
+                                      IsEditable="True"
+                                      IsReadOnly="True"
+                                      Text="Select PLC Connection"
                                       Margin="5"
                                       MinHeight="28"/>
 
@@ -57,6 +78,9 @@
                                       ItemsSource="{Binding FromTags}"
                                       SelectedItem="{Binding FromTag}"
                                       DisplayMemberPath="TagName"
+                                      IsEditable="True"
+                                      IsReadOnly="True"
+                                      Text="Select Tags"
                                       Margin="5"
                                       MinHeight="28"/>
                         </Grid>
@@ -73,6 +97,9 @@
                                       ItemsSource="{Binding DataContext.PlcConnections, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                       SelectedItem="{Binding ToPlc}"
                                       DisplayMemberPath="Name"
+                                      IsEditable="True"
+                                      IsReadOnly="True"
+                                      Text="Select PLC Connection"
                                       Margin="5"
                                       MinHeight="28"/>
 
@@ -81,6 +108,9 @@
                                       ItemsSource="{Binding ToTags}"
                                       SelectedItem="{Binding ToTag}"
                                       DisplayMemberPath="TagName"
+                                      IsEditable="True"
+                                      IsReadOnly="True"
+                                      Text="Select Tags"
                                       Margin="5"
                                       MinHeight="28"/>
                         </Grid>
@@ -99,6 +129,50 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-    </StackPanel>
+        <!-- SAVED MAPPINGS TABLE -->
+        <DataGrid Grid.Row="3"
+          ItemsSource="{Binding SavedMappings}"
+          AutoGenerateColumns="False"
+          Margin="0,10,0,0"
+          IsReadOnly="True">
+
+            <DataGrid.Columns>
+
+                <DataGridTextColumn Header="From PLC" Binding="{Binding FromPlc.Name}" Width="*"/>
+                <DataGridTextColumn Header="From Tag" Binding="{Binding FromTag.TagName}" Width="*"/>
+                <DataGridTextColumn Header="To PLC" Binding="{Binding ToPlc.Name}" Width="*"/>
+                <DataGridTextColumn Header="To Tag" Binding="{Binding ToTag.TagName}" Width="*"/>
+
+                <!-- 🔥 LIVE VALUE -->
+                <DataGridTextColumn Header="Value" Binding="{Binding CurrentValue}" Width="*"/>
+
+                <!-- 🔥 DELETE BUTTON -->
+                <DataGridTemplateColumn Header="Action" Width="120">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Button Content="Delete"
+                            Command="{Binding DataContext.DeleteMappingCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}"
+                            Padding="5"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
+            </DataGrid.Columns>
+
+            <!-- 🔥 ROW HIGHLIGHT -->
+            <DataGrid.RowStyle>
+                <Style TargetType="DataGridRow">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsActive}" Value="True">
+                            <Setter Property="Background" Value="LightGreen"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DataGrid.RowStyle>
+
+        </DataGrid>
+
+    </Grid>
 
 </UserControl>

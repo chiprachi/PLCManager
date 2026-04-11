@@ -1,24 +1,59 @@
-﻿using System.Text;
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using PlcManager.Views;
 
-namespace PlcManager
+namespace PlcManager;
+
+public partial class MainWindow : Window
 {
-    /// <summary>
-    /// Interaction logic for MainWindow.xaml
-    /// </summary>
-    public partial class MainWindow : Window
+    public MainWindow()
     {
-        public MainWindow()
+        InitializeComponent();
+
+        LoadHome(); // default page
+    }
+
+    // 🏠 Default (Tabs Page)
+    private void LoadHome()
+    {
+        var tab = new TabControl();
+
+        tab.Items.Add(new TabItem
         {
-            InitializeComponent();
-        }
+            Header = "Config",
+            Content = new PlcConfigPage()
+        });
+
+        tab.Items.Add(new TabItem
+        {
+            Header = "Mapping",
+            Content = new MappingPage()
+        });
+
+        MainContent.Content = tab;
+
+        // 🔥 Hide Home button
+        HomeButton.Visibility = Visibility.Collapsed;
+    }
+
+    private void Home_Click(object sender, RoutedEventArgs e)
+    {
+        LoadHome();
+    }
+
+    private void OpenPlc_Click(object sender, RoutedEventArgs e)
+    {
+        MainContent.Content = new PlcConnectionsPage();
+
+        // 🔥 Show Home button
+        HomeButton.Visibility = Visibility.Visible;
+    }
+
+    private void OpenTags_Click(object sender, RoutedEventArgs e)
+    {
+        MainContent.Content = new TagsPage();
+
+        // 🔥 Show Home button
+        HomeButton.Visibility = Visibility.Visible;
     }
 }
