@@ -3,67 +3,121 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-             xmlns:local="clr-namespace:PlcManager.Views"
              mc:Ignorable="d" 
              d:DesignHeight="450" d:DesignWidth="800">
+
     <Grid Margin="20">
 
+        <!-- MAIN LAYOUT -->
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
+            <!-- Form -->
+            <RowDefinition Height="10"/>
+            <!-- Spacer -->
             <RowDefinition Height="*"/>
+            <!-- Table -->
         </Grid.RowDefinitions>
 
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="150"/>
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
+        <!-- ================= FORM ================= -->
+        <Grid Grid.Row="0">
 
-        <!-- PLC Name -->
-        <TextBlock Text="PLC Name:" 
-                   Grid.Row="0" Grid.Column="0"
-                   VerticalAlignment="Center"
-                   Margin="5"/>
+            <!-- ROWS -->
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
 
-        <TextBox Text="{Binding Name}"
-                 Grid.Row="0" Grid.Column="1"
-                 Margin="5"
-                 MinHeight="28"/>
+            <!-- COLUMNS -->
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="150"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
 
-        <!-- IP Address -->
-        <TextBlock Text="IP Address:" 
-                   Grid.Row="1" Grid.Column="0"
-                   VerticalAlignment="Center"
-                   Margin="5"/>
+            <!-- Name -->
+            <TextBlock Text="Name:"
+                       Grid.Row="0" Grid.Column="0"
+                       VerticalAlignment="Center"
+                       Margin="5"/>
 
-        <TextBox Text="{Binding IpAddress}"
-                 Grid.Row="1" Grid.Column="1"
-                 Margin="5"
-                 MinHeight="28"/>
+            <TextBox Text="{Binding Name}"
+                     Grid.Row="0" Grid.Column="1"
+                     Margin="5"
+                     MinHeight="28"/>
 
-        <!-- Add Button -->
-        <Button Content="Add PLC"
-                Grid.Row="2" Grid.Column="1"
-                Margin="5"
-                Width="120"
-                HorizontalAlignment="Left"
-                Command="{Binding AddCommand}"/>
+            <!-- IP -->
+            <TextBlock Text="IP Address:"
+                       Grid.Row="1" Grid.Column="0"
+                       VerticalAlignment="Center"
+                       Margin="5"/>
 
-        <!-- List -->
-        <DataGrid Grid.Row="3" Grid.ColumnSpan="2"
-          ItemsSource="{Binding PlcConnections}"
-          AutoGenerateColumns="False"
-          Margin="5"
-          IsReadOnly="True">
+            <TextBox Text="{Binding IpAddress}"
+                     Grid.Row="1" Grid.Column="1"
+                     Margin="5"
+                     MinHeight="28"/>
+
+            <!-- Rack -->
+            <TextBlock Text="Rack:"
+                       Grid.Row="2" Grid.Column="0"
+                       VerticalAlignment="Center"
+                       Margin="5"/>
+
+            <TextBox Text="{Binding Rack}"
+                     Grid.Row="2" Grid.Column="1"
+                     Margin="5"
+                     MinHeight="28"/>
+
+            <!-- Slot -->
+            <TextBlock Text="Slot:"
+                       Grid.Row="3" Grid.Column="0"
+                       VerticalAlignment="Center"
+                       Margin="5"/>
+
+            <TextBox Text="{Binding Slot}"
+                     Grid.Row="3" Grid.Column="1"
+                     Margin="5"
+                     MinHeight="28"/>
+
+            <!-- Add Button -->
+            <Button Content="Add"
+                    Grid.Row="4" Grid.Column="1"
+                    Command="{Binding AddCommand}"
+                    Margin="5"
+                    Width="120"
+                    HorizontalAlignment="Left"/>
+
+        </Grid>
+
+        <!-- ================= TABLE ================= -->
+        <DataGrid Grid.Row="2"
+                  ItemsSource="{Binding PlcConnections}"
+                  AutoGenerateColumns="False"
+                  Margin="5"
+                  IsReadOnly="True">
 
             <DataGrid.Columns>
-                <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="80"/>
                 <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*"/>
                 <DataGridTextColumn Header="IP Address" Binding="{Binding IpAddress}" Width="*"/>
+                <DataGridTextColumn Header="Rack" Binding="{Binding Rack}" Width="80"/>
+                <DataGridTextColumn Header="Slot" Binding="{Binding Slot}" Width="80"/>
+
+                <!-- DELETE BUTTON -->
+                <DataGridTemplateColumn Header="Action" Width="120">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Button Content="Delete"
+                                    Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"
+                                    Padding="5"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
             </DataGrid.Columns>
 
         </DataGrid>
 
     </Grid>
+
 </UserControl>

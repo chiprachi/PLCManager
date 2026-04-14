@@ -3,63 +3,105 @@ using PlcManager.Models;
 using System;
 using System.IO;
 
-namespace PlcManager.Data;
-
-public class AppDbContext : DbContext
+namespace PlcManager.Data
 {
-    public DbSet<PlcConnection> PlcConnections { get; set; }
-    public DbSet<PlcTag> PlcTags { get; set; }
-    public DbSet<TagMapping> TagMappings { get; set; }
-
-    
-    protected override void OnConfiguring(DbContextOptionsBuilder options)
+    public class AppDbContext : DbContext
     {
-        if (!options.IsConfigured)
+        public DbSet<PlcConnection> PlcConnections { get; set; }
+        public DbSet<PlcTag> PlcTags { get; set; }
+        public DbSet<TagMapping> TagMappings { get; set; }
+
+        protected override void OnConfiguring(DbContextOptionsBuilder options)
         {
-            // Create stable DB path (AppData)
-            var folder = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "PlcManager"
-            );
+            if (!options.IsConfigured)
+            {
+                // ✅ Stable DB path (AppData)
+                var folder = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "PlcManager"
+                );
 
-            // Ensure directory exists
-            Directory.CreateDirectory(folder);
+                Directory.CreateDirectory(folder);
 
-            var dbPath = Path.Combine(folder, "plc.db");
+                var dbPath = Path.Combine(folder, "plc.db");
 
-            options.UseSqlite($"Data Source={dbPath}");
+                options.UseSqlite($"Data Source={dbPath}");
+            }
         }
-    }
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        // PLC Connection Config
-        modelBuilder.Entity<PlcConnection>(entity =>
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            entity.HasKey(e => e.Id);
-            entity.Property(e => e.Name).IsRequired();
-            entity.Property(e => e.IpAddress).IsRequired();
-        });
+            // ================= PLC CONNECTION =================
+            modelBuilder.Entity<PlcConnection>(entity =>
+            {
+                entity.HasKey(e => e.Id);
 
-        // PLC Tags Config
-        modelBuilder.Entity<PlcTag>(entity =>
-        {
-            entity.HasKey(e => e.Id);
-            entity.Property(e => e.TagName).IsRequired();
-            entity.Property(e => e.Address).IsRequired();
+                entity.Property(e => e.Name)
+                      .IsRequired();
 
-            entity.HasOne<PlcConnection>()
-                  .WithMany()
-                  .HasForeignKey(e => e.PlcId)
-                  .OnDelete(DeleteBehavior.Cascade);
-        });
+                entity.Property(e => e.IpAddress)
+                      .IsRequired();
 
-        modelBuilder.Entity<TagMapping>().HasKey(x => x.Id);
+                entity.Property(e => e.Rack);
+                entity.Property(e => e.Slot);
 
-        modelBuilder.Entity<TagMapping>()
-        .Ignore(x => x.CurrentValue);
+                // 🔥 One PLC → Many Tags
+                entity.HasMany(e => e.Tags)
+                      .WithOne(t => t.Plc)
+                      .HasForeignKey(t => t.PlcId)
+                      .OnDelete(DeleteBehavior.Cascade);
+            });
 
-        modelBuilder.Entity<TagMapping>()
-            .Ignore(x => x.IsActive);
+            // ================= PLC TAG =================
+            modelBuilder.Entity<PlcTag>(entity =>
+            {
+                entity.HasKey(e => e.Id);
+
+                entity.Property(e => e.TagName)
+                      .IsRequired();
+
+                entity.Property(e => e.Address)
+                      .IsRequired();
+
+                entity.Property(e => e.DataType)
+                      .IsRequired();
+
+                // 🔥 Prevent duplicate Tag per PLC
+                entity.HasIndex(e => new { e.PlcId, e.TagName })
+                      .IsUnique();
+            });
+
+            // ================= TAG MAPPING =================
+            modelBuilder.Entity<TagMapping>(entity =>
+            {
+                entity.HasKey(e => e.Id);
+
+                // FROM
+                entity.HasOne(e => e.FromPlc)
+                      .WithMany()
+                      .HasForeignKey(e => e.FromPlcId)
+                      .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(e => e.FromTag)
+                      .WithMany()
+                      .HasForeignKey(e => e.FromTagId)
+                      .OnDelete(DeleteBehavior.Restrict);
+
+                // TO
+                entity.HasOne(e => e.ToPlc)
+                      .WithMany()
+                      .HasForeignKey(e => e.ToPlcId)
+                      .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(e => e.ToTag)
+                      .WithMany()
+                      .HasForeignKey(e => e.ToTagId)
+                      .OnDelete(DeleteBehavior.Restrict);
+
+                // 🔥 Ignore runtime-only properties
+                entity.Ignore(e => e.CurrentValue);
+                entity.Ignore(e => e.IsActive);
+            });
+        }
     }
 }

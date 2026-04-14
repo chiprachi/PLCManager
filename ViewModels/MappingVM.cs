@@ -7,14 +7,14 @@ using PlcManager.Services;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Input;
+using System.ComponentModel;
+using System.Linq;
 
 namespace PlcManager.ViewModels;
 
 
-public class MappingRowVM : BaseVM
+public class MappingRowVM : INotifyPropertyChanged
 {
-    private readonly AppDbContext _db = new();
-
     public ObservableCollection<PlcTag> FromTags { get; set; } = new();
     public ObservableCollection<PlcTag> ToTags { get; set; } = new();
 
@@ -25,20 +25,8 @@ public class MappingRowVM : BaseVM
         set
         {
             _fromPlc = value;
-            OnPropertyChanged();
             LoadFromTags();
-        }
-    }
-
-    private PlcTag _fromTag;
-    public PlcTag FromTag
-    {
-        get => _fromTag;
-        set
-        {
-            _fromTag = value;
-            OnPropertyChanged();
-            FilterToTags();
+            OnPropertyChanged(nameof(FromPlc));
         }
     }
 
@@ -49,140 +37,71 @@ public class MappingRowVM : BaseVM
         set
         {
             _toPlc = value;
-            OnPropertyChanged();
             LoadToTags();
+            OnPropertyChanged(nameof(ToPlc));
         }
     }
 
-    private PlcTag _toTag;
-    public PlcTag ToTag
-    {
-        get => _toTag;
-        set
-        {
-            _toTag = value;
-            OnPropertyChanged();
-        }
-    }
+    public PlcTag FromTag { get; set; }
+    public PlcTag ToTag { get; set; }
 
-    // 🔹 Load FROM tags
     private void LoadFromTags()
     {
-        FromTags.Clear();
-
         if (FromPlc == null) return;
 
-        var tags = _db.PlcTags.Where(x => x.PlcId == FromPlc.Id).ToList();
+        using var db = new AppDbContext();
+        var tags = db.PlcTags.Where(x => x.PlcId == FromPlc.Id).ToList();
 
-        foreach (var tag in tags)
-            FromTags.Add(tag);
+        FromTags.Clear();
+        foreach (var t in tags)
+            FromTags.Add(t);
     }
 
-    // 🔹 Load TO tags
     private void LoadToTags()
     {
-        ToTags.Clear();
-
         if (ToPlc == null) return;
 
-        var tags = _db.PlcTags.Where(x => x.PlcId == ToPlc.Id).ToList();
-
-        foreach (var tag in tags)
-            ToTags.Add(tag);
-
-        FilterToTags();
-    }
-
-    // 🔥 Filter ToTags ≠ FromTag
-    private void FilterToTags()
-    {
-        if (FromTag == null || ToPlc == null) return;
-
-        var filtered = _db.PlcTags
-            .Where(x => x.PlcId == ToPlc.Id && x.Id != FromTag.Id)
-            .ToList();
+        using var db = new AppDbContext();
+        var tags = db.PlcTags.Where(x => x.PlcId == ToPlc.Id).ToList();
 
         ToTags.Clear();
-
-        foreach (var tag in filtered)
-            ToTags.Add(tag);
+        foreach (var t in tags)
+            ToTags.Add(t);
     }
 
+    public event PropertyChangedEventHandler PropertyChanged;
+    protected void OnPropertyChanged(string name)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }
 
-public class MappingVM : BaseVM
+
+
+public class MappingVM : INotifyPropertyChanged
 {
-    private MappingEngine _engine;
-    private readonly PlcService _plcService = new();
-
-    public ObservableCollection<PlcConnection> PlcConnections { get; set; }
     public ObservableCollection<MappingRowVM> Rows { get; set; } = new();
-
     public ObservableCollection<TagMapping> SavedMappings { get; set; } = new();
+    public ObservableCollection<PlcConnection> PlcConnections { get; set; } = new();
 
-    public ICommand AddRowCommand => new RelayCommand(AddRow);
-    
+    private readonly PlcService _plcService = new();
+    private MappingEngine _engine;
+
     public MappingVM()
     {
-        using var db = new AppDbContext();
-        PlcConnections = new ObservableCollection<PlcConnection>(db.PlcConnections.ToList());
+        LoadPlcs();
+        LoadMappings();
 
         Rows.Add(new MappingRowVM());
-
-        LoadMappings();
     }
 
-    // ➕ Clone row
-    private void AddRow(object parameter)
-    {
-        if (parameter is not MappingRowVM row)
-            return;
+    // ---------------- LOAD DATA ----------------
 
-        if (row.FromPlc == null || row.ToPlc == null ||
-            row.FromTag == null || row.ToTag == null)
-        {
-            MessageBox.Show("Select all fields");
-            return;
-        }
-
-        using var db = new AppDbContext();
-
-        var mapping = new TagMapping
-        {
-            FromPlcId = row.FromPlc.Id,
-            FromTagId = row.FromTag.Id,
-            ToPlcId = row.ToPlc.Id,
-            ToTagId = row.ToTag.Id
-        };
-
-        db.TagMappings.Add(mapping);
-        db.SaveChanges();
-
-        // Refresh UI
-        LoadMappings();
-    }
-
-    
-    private void LoadData()
+    private void LoadPlcs()
     {
         using var db = new AppDbContext();
-        PlcConnections = new ObservableCollection<PlcConnection>(db.PlcConnections.ToList());
+        var plcs = db.PlcConnections.ToList();
+
+        PlcConnections = new ObservableCollection<PlcConnection>(plcs);
         OnPropertyChanged(nameof(PlcConnections));
-    }
-
-    private void Refresh()
-    {
-        LoadData();
-
-        // 🔥 refresh each row
-        foreach (var row in Rows)
-        {
-            row.FromPlc = null;
-            row.ToPlc = null;
-
-            row.FromTags.Clear();
-            row.ToTags.Clear();
-        }
     }
 
     private void LoadMappings()
@@ -200,28 +119,42 @@ public class MappingVM : BaseVM
         OnPropertyChanged(nameof(SavedMappings));
     }
 
-    // 🚀 START ENGINE
-    public ICommand StartMappingCommand => new RelayCommand(StartMapping);
+    // ---------------- ADD MAPPING ----------------
 
-    private void StartMapping(object obj)
+    public ICommand AddRowCommand => new RelayCommand(AddRow);
+
+    private void AddRow(object obj)
     {
+        if (obj is not MappingRowVM row)
+            return;
+
+        if (row.FromPlc == null || row.ToPlc == null ||
+            row.FromTag == null || row.ToTag == null)
+        {
+            MessageBox.Show("Complete all fields");
+            return;
+        }
+
         using var db = new AppDbContext();
 
-        var mappings = db.TagMappings
-            .Include(x => x.FromPlc)
-            .Include(x => x.ToPlc)
-            .Include(x => x.FromTag)
-            .Include(x => x.ToTag)
-            .ToList();
+        var mapping = new TagMapping
+        {
+            FromPlcId = row.FromPlc.Id,
+            FromTagId = row.FromTag.Id,
+            ToPlcId = row.ToPlc.Id,
+            ToTagId = row.ToTag.Id
+        };
 
-        _engine = new MappingEngine(_plcService, mappings);
-        _engine.Start();
+        db.TagMappings.Add(mapping);
+        db.SaveChanges();
 
-        SavedMappings = new ObservableCollection<TagMapping>(mappings);
-        OnPropertyChanged(nameof(SavedMappings));
+        LoadMappings();
+
+        // Add new empty row (clone behavior)
+        Rows.Add(new MappingRowVM());
     }
 
-    public ICommand StopMappingCommand => new RelayCommand(_ => _engine?.Stop());
+    // ---------------- DELETE ----------------
 
     public ICommand DeleteMappingCommand => new RelayCommand(DeleteMapping);
 
@@ -241,4 +174,39 @@ public class MappingVM : BaseVM
 
         SavedMappings.Remove(map);
     }
+
+    // ---------------- START / STOP ----------------
+
+    public ICommand StartMappingCommand => new RelayCommand(StartMapping);
+    public ICommand StopMappingCommand => new RelayCommand(_ => _engine?.Stop());
+
+    private void StartMapping(object obj)
+    {
+        using var db = new AppDbContext();
+
+        var mappings = db.TagMappings
+            .Include(x => x.FromPlc)
+            .Include(x => x.ToPlc)
+            .Include(x => x.FromTag)
+            .Include(x => x.ToTag)
+            .ToList();
+
+        if (!mappings.Any())
+        {
+            MessageBox.Show("No mappings found");
+            return;
+        }
+
+        _engine = new MappingEngine(_plcService, mappings);
+        _engine.Start();
+
+        SavedMappings = new ObservableCollection<TagMapping>(mappings);
+        OnPropertyChanged(nameof(SavedMappings));
+    }
+
+    // ---------------- PROPERTY CHANGED ----------------
+
+    public event PropertyChangedEventHandler PropertyChanged;
+    protected void OnPropertyChanged(string name)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }

@@ -9,9 +9,14 @@ namespace PlcManager.Models
     public class PlcTag
     {
         public int Id { get; set; }
+
         public int PlcId { get; set; }
+
+        // 🔥 ADD THIS (IMPORTANT)
+        public PlcConnection Plc { get; set; }
+
         public string TagName { get; set; }
         public string Address { get; set; }
-        public string? DataType { get; set; }
+        public string DataType { get; set; }
     }
 }
